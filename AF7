@@ -1,0 +1,66 @@
+#AF7 ELA 2054550 AMSG 1958455 PNP 1977285 CAAR 1856117 DARM2095347 RNP N3
+
+import numpy as np
+import tensorflow as tf
+from tensorflow import keras
+import random
+
+(x_train, y_train), (x_test, y_test) = keras.datasets.mnist.load_data()
+
+print(f"Dimensiones de los datos de entrenamiento (imágenes): {x_train.shape}")
+print(f"Dimensiones de las etiquetas de entrenamiento: {y_train.shape}")
+print(f"Dimensiones de los datos de prueba (imágenes): {x_test.shape}")
+print(f"Dimensiones de las etiquetas de prueba: {y_test.shape}")
+
+train_data_flat = x_train.reshape(x_train.shape[0], -1)
+test_data_flat = x_test.reshape(x_test.shape[0], -1)
+
+train_data_normalized = train_data_flat / 255.0
+test_data_normalized = test_data_flat / 255.0
+
+num_classes = 10
+train_labels_one_hot = keras.utils.to_categorical(y_train, num_classes)
+test_labels_one_hot = keras.utils.to_categorical(y_test, num_classes)
+
+print("\nPreprocesamiento completado con éxito:")
+print(f"Forma de datos de entrenamiento normalizados: {train_data_normalized.shape}")
+print(f"Forma de etiquetas de entrenamiento en One-Hot: {train_labels_one_hot.shape}")
+
+model = keras.Sequential([
+    keras.layers.Input(shape=(784,)),
+    keras.layers.Dense(128, activation='relu'),
+    keras.layers.Dense(num_classes, activation='softmax')
+])
+
+model.compile(
+    optimizer='adam',
+    loss='categorical_crossentropy',
+    metrics=['accuracy']
+)
+
+model.summary()
+
+print("\nIniciando el entrenamiento de la red neuronal...")
+history = model.fit(
+    train_data_normalized,
+    train_labels_one_hot,
+    epochs=5,
+    batch_size=32,
+    validation_split=0.2
+)
+
+print("\nEvaluando el modelo con el conjunto de prueba...")
+loss, accuracy = model.evaluate(test_data_normalized, test_labels_one_hot, verbose=0)
+print(f"--> Precisión (Exactitud) en los datos de prueba: {accuracy:.4f}")
+
+predictions = model.predict(test_data_normalized, verbose=0)
+sample_indices = random.sample(range(len(test_data_normalized)), 5)
+
+print("\n=============================================")
+print("  RESULTADOS: PREDICCIONES VS VALORES REALES ")
+print("=============================================\n")
+
+for i in sample_indices:
+    predicted_class = np.argmax(predictions[i])
+    actual_class = y_test[i]
+    print(f"Ejemplo {i}: Predicción = {predicted_class}, Valor Real = {actual_class}")
